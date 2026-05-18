@@ -1,0 +1,103 @@
+// Demo database: video game catalog (studios, games, platforms, launches).
+// Use SQLite locally — see .env.example. Run: pnpm db:setup
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum LaunchType {
+  STANDARD
+  EARLY_ACCESS
+  BETA
+  REMASTER
+}
+
+model Studio {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  country   String?
+  founded   Int?
+  website   String?
+  games     Game[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Platform {
+  id           Int            @id @default(autoincrement())
+  name         String         @unique
+  slug         String         @unique
+  manufacturer String?
+  launches     Launch[]
+  games        GamePlatform[]
+  createdAt    DateTime       @default(now())
+}
+
+model Genre {
+  id    Int         @id @default(autoincrement())
+  name  String      @unique
+  slug  String      @unique
+  games GameGenre[]
+}
+
+model Game {
+  id          Int            @id @default(autoincrement())
+  title       String
+  slug        String         @unique
+  summary     String?
+  releaseDate DateTime?
+  metascore   Int?
+  pegiRating  String?
+  studioId    Int
+  studio      Studio         @relation(fields: [studioId], references: [id])
+  genres      GameGenre[]
+  platforms   GamePlatform[]
+  launches    Launch[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([studioId])
+  @@index([releaseDate])
+}
+
+model GameGenre {
+  gameId  Int
+  genreId Int
+  game    Game  @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  genre   Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([gameId, genreId])
+}
+
+model GamePlatform {
+  gameId     Int
+  platformId Int
+  game       Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  platform   Platform @relation(fields: [platformId], references: [id], onDelete: Cascade)
+
+  @@id([gameId, platformId])
+}
+
+model Launch {
+  id           Int        @id @default(autoincrement())
+  gameId       Int
+  platformId   Int
+  region       String
+  launchDate   DateTime
+  launchType   LaunchType @default(STANDARD)
+  priceUsd     Float?
+  edition      String?
+  preorderDate DateTime?
+  notes        String?
+  game         Game       @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  platform     Platform   @relation(fields: [platformId], references: [id])
+
+  @@index([gameId])
+  @@index([platformId])
+  @@index([launchDate])
+}
